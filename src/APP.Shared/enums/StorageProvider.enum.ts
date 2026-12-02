@@ -3,4 +3,5 @@
  */
 export enum StorageProvider {
   Backblaze = 'BACKBLAZE',
+  Cloudinary = 'CLOUDINARY',
 }

@@ -8,8 +8,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppDbContext } from '@infra/db/typeorm/AppDbContext';
-import { PublicAssetStorageService } from '@infra/storage/backblaze/PublicAssetStorageService';
-import type { IStorageService as StorageClient } from '@shared/interfaces/IStorageService.interface';
+import { PublicAssetStorageService } from '@infra/storage/spaces/PublicAssetStorageService';
+import type {
+  IStorageService as StorageClient,
+  StorageUploadTicket,
+} from '@shared/interfaces/IStorageService.interface';
 import { IStorageService } from '@shared/tokens/injection.tokens';
 import {
   DataEntryBatches,
@@ -54,14 +57,8 @@ import { ensureCourseKeys } from './assignCourseKeys';
 import { DataEntryPublishService } from './DataEntryPublishService';
 import type { CsvRow } from '../common/abstractions/CsvImportProcessor';
 
-export type PrivateObjectUpload = {
-  uploadUrl: string;
-  storageKey: string;
-  headers: { 'Content-Type': string };
-};
+export type PrivateObjectUpload = StorageUploadTicket;
 
-const CSV_CONTENT_TYPE = 'text/csv';
-const MARKDOWN_CONTENT_TYPE = 'text/markdown';
 
 @Injectable()
 export class DataEntryUploadService {
@@ -76,16 +73,8 @@ export class DataEntryUploadService {
     private readonly config: ConfigService,
   ) {}
 
-  private async presign(
-    key: string,
-    contentType: string,
-  ): Promise<PrivateObjectUpload> {
-    const uploadUrl = await this.storage.generateUploadUrl(key, contentType);
-    return {
-      uploadUrl,
-      storageKey: key,
-      headers: { 'Content-Type': contentType },
-    };
+  private presign(key: string): Promise<PrivateObjectUpload> {
+    return this.storage.createUploadTicket(key);
   }
 
   async generateUploadUrl(
@@ -164,7 +153,7 @@ export class DataEntryUploadService {
         uniSlug,
       );
       helperObjectKeys[helperKey] = publicId;
-      helpers[helperKey] = await this.presign(publicId, MARKDOWN_CONTENT_TYPE);
+      helpers[helperKey] = await this.presign(publicId);
     }
 
     await this.db.Set(DataEntryBatches).insert({
@@ -185,7 +174,7 @@ export class DataEntryUploadService {
 
     return {
       batchId,
-      csv: await this.presign(csvPublicId, CSV_CONTENT_TYPE),
+      csv: await this.presign(csvPublicId),
       helpers,
     };
   }
@@ -292,7 +281,7 @@ export class DataEntryUploadService {
     return {
       uploadUrl,
       storageKey,
-      headers: { 'Content-Type': dto.mimeType },
+      headers: { 'Content-Type': dto.mimeType, 'x-amz-acl': 'public-read' },
       expiresInSeconds,
     };
   }

@@ -1,19 +1,19 @@
 import { Module } from '@nestjs/common';
-import { BackblazeStorageService } from './backblaze/BackblazeStorageService';
-import { PublicAssetStorageService } from './backblaze/PublicAssetStorageService';
+import { CloudinaryStorageService } from './cloudinary/CloudinaryStorageService';
+import { PublicAssetStorageService } from './spaces/PublicAssetStorageService';
 import { IStorageService } from '@shared/tokens/injection.tokens';
 
 /**
  * Storage Module (Infrastructure)
  *
- * Private scol-data via IStorageService; public scol-assets via
- * PublicAssetStorageService (university logo/cover).
+ * Private scol-data (Cloudinary) via IStorageService; public scol-assets
+ * (DigitalOcean Spaces) via PublicAssetStorageService (university logo/cover).
  */
 @Module({
   providers: [
     {
       provide: IStorageService,
-      useClass: BackblazeStorageService,
+      useClass: CloudinaryStorageService,
     },
     PublicAssetStorageService,
   ],

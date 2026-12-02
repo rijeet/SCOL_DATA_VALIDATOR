@@ -85,15 +85,13 @@ export const AppEnvSchema = Joi.object({
   RATE_LIMIT_EXEMPT_USERS: Joi.string().allow('').optional(),
   RATE_LIMIT_EXEMPT_ROLES: Joi.string().allow('').optional(),
 
-  // Backblaze B2
-  B2_KEY_ID: Joi.string().optional(),
-  B2_APPLICATION_KEY: Joi.string().optional(),
-  B2_BUCKET_NAME: Joi.string().optional(),
-  B2_ENDPOINT: Joi.string().uri().optional(),
-  B2_REGION: Joi.string().optional(),
-  B2_PUBLIC_KEY_ID: Joi.string().allow('').optional(),
-  B2_PUBLIC_APPLICATION_KEY: Joi.string().allow('').optional(),
-  B2_PUBLIC_BUCKET_NAME: Joi.string().allow('').optional(),
+  // DigitalOcean Spaces (public scol-assets)
+  ASSETS_S3_ENDPOINT: Joi.string().uri().allow('').optional(),
+  ASSETS_S3_REGION: Joi.string().allow('').optional(),
+  ASSETS_S3_BUCKET_NAME: Joi.string().allow('').optional(),
+  ASSETS_S3_ACCESS_KEY_ID: Joi.string().allow('').optional(),
+  ASSETS_S3_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
+  ASSETS_PUBLIC_BASE_URL: Joi.string().uri().allow('').optional(),
 
   STORAGE_UPLOAD_URL_EXPIRES_SECONDS: Joi.number()
     .integer()

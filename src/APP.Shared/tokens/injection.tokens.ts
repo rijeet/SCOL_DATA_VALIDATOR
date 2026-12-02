@@ -130,7 +130,7 @@ export const ISmsService = Symbol('ISmsService');
 
 /**
  * Token for IStorageService
- * Provides object storage abstraction (Backblaze B2 implementation)
+ * Provides object storage abstraction (Cloudinary implementation)
  */
 export const IStorageService = Symbol('IStorageService');
 

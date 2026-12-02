@@ -72,15 +72,8 @@ export class DataEntryApplyFilledService {
       throw new ConflictException('Batch has no CSV location for filled upload');
     }
     const storageKey = this.keys.filledCsvPublicId(batch.csvObjectKey);
-    const uploadUrl = await this.storage.generateUploadUrl(
-      storageKey,
-      'text/csv',
-    );
-    const csv: PrivateObjectUpload = {
-      uploadUrl,
-      storageKey,
-      headers: { 'Content-Type': 'text/csv' },
-    };
+    const csv: PrivateObjectUpload =
+      await this.storage.createUploadTicket(storageKey);
     return { csv };
   }
 

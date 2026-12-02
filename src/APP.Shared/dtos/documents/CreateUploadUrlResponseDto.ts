@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CreateUploadUrlResponseDto {
   @ApiProperty({
     description: 'Presigned URL for direct upload to storage',
-    example: 'https://s3.us-west-002.backblazeb2.com/bucket/documents/...',
+    example: 'https://res.cloudinary.com/<cloud>/raw/authenticated/s--sig--/documents/...',
   })
   uploadUrl!: string;
 
