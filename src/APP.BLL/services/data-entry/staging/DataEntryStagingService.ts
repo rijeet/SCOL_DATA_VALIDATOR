@@ -1,4 +1,4 @@
-import { isCourseRowFieldRequired } from '@shared/validation/courseRowFieldValidation';
+import { isCourseRowFieldBlocking } from '@shared/validation/courseRowFieldValidation';
 import { POST_PUBLISH_UNI_EDITABLE_FIELDS } from '@shared/validation/universityRowFieldValidation';
 import { courseCommissionAmount } from '@shared/validation/courseCommissionAmount';
 import {
@@ -229,7 +229,7 @@ export class DataEntryStagingService {
     }
     const courseRow = normalizeCourseCsvRow(normalized as CsvRow);
     const fieldErrors = this.validator.validateRowFieldErrors(courseRow);
-    const isValid = !Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+    const isValid = !Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
 
     row.fields = normalized;
     row.fieldErrors = fieldErrors;
@@ -435,7 +435,7 @@ export class DataEntryStagingService {
         const fieldErrors = this.validator.validateRowFieldErrors(courseRow);
         row.fields = normalized;
         row.fieldErrors = fieldErrors;
-        row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+        row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
       }
       await this.db.Set(DataEntryCourseRows).save(rows);
     }

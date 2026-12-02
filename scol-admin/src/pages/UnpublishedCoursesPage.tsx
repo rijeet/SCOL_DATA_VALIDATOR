@@ -20,6 +20,7 @@ import { apiFetch } from '../lib/api';
 import { AMOUNT_TYPES, normalizeCommissionType } from '../lib/amountTypes';
 import { DEGREE_SEEDS } from '../lib/degreeSeeds';
 import { setWorkSession } from '../lib/workSession';
+import { NewTag, useKnownTaxonomy } from '../lib/knownTaxonomy';
 
 type CountrySlice = {
   id: string;
@@ -149,6 +150,7 @@ function entryKey(row: {
 }
 
 export function UnpublishedCoursesPage() {
+  const taxonomy = useKnownTaxonomy();
   const [payload, setPayload] = useState<Snapshot | null>(null);
   const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
@@ -231,7 +233,8 @@ export function UnpublishedCoursesPage() {
   const [deadlineCourses, setDeadlineCourses] = useState<DegreeCourse[] | null>(null);
   const [deadlineCoursesLoading, setDeadlineCoursesLoading] = useState(false);
   const [deadlineListTick, setDeadlineListTick] = useState(0);
-  const [deadlineDate, setDeadlineDate] = useState('');
+  // Deadline disabled: always empty (setter kept commented for re-enable).
+  const [deadlineDate /*, setDeadlineDate */] = useState('');
   const [deadlineFee, setDeadlineFee] = useState('');
   const [confirmDeadline, setConfirmDeadline] = useState(false);
 
@@ -783,7 +786,14 @@ export function UnpublishedCoursesPage() {
                           <span className="block truncate">{c.courseName}</span>
                           <span className="block truncate text-xs text-slate-500">
                             {c.uniName}
-                            {c.programmeName ? ` · ${c.programmeName}` : ''}
+                            {c.programmeName ? (
+                              <>
+                                {' · '}
+                                <NewTag kind="program" isNew={taxonomy.isNewProgram(c.programmeName)}>
+                                  {c.programmeName}
+                                </NewTag>
+                              </>
+                            ) : null}
                           </span>
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -804,7 +814,9 @@ export function UnpublishedCoursesPage() {
                       onClick={() => void openDegree(d.name)}
                       className="flex w-full items-center justify-between gap-3 border-b border-slate-50 py-1.5 text-left font-bold text-slate-800 hover:text-emerald-800"
                     >
-                      <span>{d.name}</span>
+                      <NewTag kind="degree" isNew={taxonomy.isNewDegree(d.name)}>
+                        <span>{d.name}</span>
+                      </NewTag>
                       <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                         {d.levelOrder != null
                           ? `Lvl ${d.levelOrder} · ${d.courseCount} courses`
@@ -961,7 +973,9 @@ export function UnpublishedCoursesPage() {
                         : 'text-slate-800'
                     }`}
                   >
-                    <span>{p.name}</span>
+                    <NewTag kind="program" isNew={taxonomy.isNewProgram(p.name)}>
+                      <span>{p.name}</span>
+                    </NewTag>
                     <span className="text-xs text-slate-500">
                       {p.courseCount} courses
                     </span>
@@ -1181,7 +1195,11 @@ export function UnpublishedCoursesPage() {
                 <span className="min-w-0 truncate pr-3">
                   {s.name?.trim() || 'No scholarship'}
                 </span>
-                <span>{s.degreeName}</span>
+                <span>
+                  <NewTag kind="degree" isNew={taxonomy.isNewDegree(s.degreeName)}>
+                    {s.degreeName}
+                  </NewTag>
+                </span>
                 <span className="text-right">{s.amount || '—'}</span>
                 <span className="pl-3">{s.name ? typeLabel : '—'}</span>
                 <span className="text-right text-slate-500">{s.courseCount}</span>
@@ -1369,7 +1387,14 @@ export function UnpublishedCoursesPage() {
                       <span className="block truncate">{c.courseName}</span>
                       <span className="block truncate text-xs text-slate-500">
                         {c.uniName}
-                        {c.programmeName ? ` · ${c.programmeName}` : ''}
+                        {c.programmeName ? (
+                          <>
+                            {' · '}
+                            <NewTag kind="program" isNew={taxonomy.isNewProgram(c.programmeName)}>
+                              {c.programmeName}
+                            </NewTag>
+                          </>
+                        ) : null}
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -1434,10 +1459,10 @@ export function UnpublishedCoursesPage() {
         <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="mb-1 inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-600">
             <CalendarRange className="h-4 w-4" aria-hidden />
-            Deadline and application fee
+            Application fee
           </h2>
           <p className="mb-3 text-sm font-medium text-slate-600">
-            Pick a university and intake, then set the deadline and fee for every unpublished course in that intake. Leave a box blank to clear that value.
+            Pick a university and intake, then set the application fee for every unpublished course in that intake. Deadlines are no longer collected.
           </p>
           <label className="mb-3 block text-sm font-bold text-slate-700">
             University
@@ -1503,8 +1528,7 @@ export function UnpublishedCoursesPage() {
                   >
                     <span className="min-w-0 truncate font-bold">{course.courseName}</span>
                     <span className="shrink-0 text-xs font-bold text-slate-600">
-                      {course.applicationDeadline || 'No deadline'}
-                      {' · '}
+                      {/* Deadline disabled: {course.applicationDeadline || 'No deadline'}{' · '} */}
                       {course.applicationFee || 'No fee'}
                     </span>
                   </button>
@@ -1517,6 +1541,7 @@ export function UnpublishedCoursesPage() {
           )}
           {selectedDeadline && deadlineUni && (
             <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              {/* Deadline disabled: deadlines are no longer collected.
               <label className="text-sm font-bold text-slate-700">
                 Application deadline
                 <input
@@ -1526,6 +1551,7 @@ export function UnpublishedCoursesPage() {
                   onChange={(e) => setDeadlineDate(e.target.value)}
                 />
               </label>
+              */}
               <label className="text-sm font-bold text-slate-700">
                 Application fee
                 <input
@@ -1539,9 +1565,8 @@ export function UnpublishedCoursesPage() {
                 type="button"
                 className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-40"
                 disabled={
-                  (!deadlineDate.trim() && !deadlineFee.trim()) ||
-                  (deadlineDate.trim() !== '' &&
-                    !/^\d{2}\/\d{2}\/\d{4}$/.test(deadlineDate.trim())) ||
+                  // Deadline disabled (was: (!deadlineDate.trim() && !deadlineFee.trim()) || (deadlineDate.trim() !== '' && !/^\d{2}\/\d{2}\/\d{4}$/.test(deadlineDate.trim())) ||)
+                  !deadlineFee.trim() ||
                   (deadlineFee.trim() !== '' && !/^\d+(\.\d+)?$/.test(deadlineFee.trim()))
                 }
                 onClick={() => setConfirmDeadline(true)}
@@ -2094,7 +2119,7 @@ export function UnpublishedCoursesPage() {
       </ConfirmDialog>
       <ConfirmDialog
         open={confirmDeadline}
-        title="Set deadline and application fee?"
+        title="Set application fee?"
         busy={busy}
         onCancel={() => setConfirmDeadline(false)}
         onConfirm={() => {
@@ -2108,14 +2133,14 @@ export function UnpublishedCoursesPage() {
               applicationDeadline: deadlineDate.trim(),
               applicationFee: deadlineFee.trim(),
             },
-            'Updated deadline on',
+            'Updated application fee on',
           ).then(() => {
             setConfirmDeadline(false);
             setDeadlineListTick((tick) => tick + 1);
           });
         }}
       >
-        This updates application deadline and fee on unpublished course rows only.
+        This updates the application fee on unpublished course rows only.
         A blank field is cleared.
       </ConfirmDialog>
       <ConfirmDialog

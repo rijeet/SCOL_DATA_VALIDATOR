@@ -28,7 +28,8 @@
     "seed:degrees": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/seed-degrees.ts",
     "seed:amount-types": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/seed-amount-types.ts",
     "seed:english-tests": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/seed-english-tests.ts",
-    "reload:intakes": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/reload-intakes-from-staging.ts"
+    "reload:intakes": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/reload-intakes-from-staging.ts",
+    "clear:deadlines": "ts-node -r ./load-env.js -r tsconfig-paths/register --transpile-only src/seeds/clear-application-deadlines.ts"
   },
   "dependencies": {
     "@automapper/classes": "8.8.1",

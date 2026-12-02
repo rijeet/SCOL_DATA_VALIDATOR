@@ -22,9 +22,11 @@ import {
   DEGREE_SEEDS,
 } from '../lib/degreeSeeds';
 import {
+  isCourseRowFieldBlocking,
   isCourseRowFieldRequired,
   validateCourseRowScoreAndCompleteness,
 } from '../lib/courseRowFieldValidation';
+import { loadKnownTaxonomy } from '../lib/knownTaxonomy';
 import { MetaBlockEditor } from '../components/MetaBlockEditor';
 import { metaFieldError } from '../lib/metaBlocks';
 import { prettifyMetaFields } from '../lib/prettifyJson';
@@ -158,6 +160,13 @@ function sameFields(
 }
 
 export function RowEditorPage() {
+  // Banned course/degree words come from the server (COURSE_NAME_BANNED_WORDS).
+  const [, setTaxonomyTick] = useState(0);
+  useEffect(() => {
+    loadKnownTaxonomy()
+      .then(() => setTaxonomyTick((t) => t + 1))
+      .catch(() => undefined);
+  }, []);
   const navigate = useNavigate();
   const { batchId, rowIndex } = useParams();
   const idx = Number(rowIndex ?? '1');
@@ -501,7 +510,7 @@ export function RowEditorPage() {
       width === 'full' ? 'w-full' : 'field-fit',
       'rounded border px-1.5 py-0.5 text-sm font-bold leading-tight',
       invalid
-        ? isCourseRowFieldRequired(key)
+        ? isCourseRowFieldBlocking(key)
           ? 'border-red-400 bg-red-50'
           : 'border-amber-400 bg-amber-50'
         : 'border-slate-300/80 bg-white',
@@ -676,7 +685,7 @@ export function RowEditorPage() {
       <section
         key={key}
         className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border shadow-sm ${serverErr || jsonErr
-          ? isCourseRowFieldRequired(key)
+          ? isCourseRowFieldBlocking(key)
             ? 'border-red-200 bg-white'
             : 'border-amber-200 bg-amber-50'
           : 'border-slate-200 bg-white'
@@ -695,7 +704,7 @@ export function RowEditorPage() {
                 jsonError={jsonErr}
               >
                 <span
-                  className={`cursor-help rounded px-1 py-0.5 text-xs font-bold ${isCourseRowFieldRequired(key)
+                  className={`cursor-help rounded px-1 py-0.5 text-xs font-bold ${isCourseRowFieldBlocking(key)
                     ? 'bg-red-100 text-red-700'
                     : 'bg-amber-100 text-amber-800'
                     }`}
@@ -794,7 +803,7 @@ export function RowEditorPage() {
     msg?.trim(),
   );
   const requiredErrorCount = fieldErrorList.filter(([key]) =>
-    isCourseRowFieldRequired(key),
+    isCourseRowFieldBlocking(key),
   ).length;
   const optionalErrorCount = fieldErrorList.length - requiredErrorCount;
 
@@ -808,7 +817,7 @@ export function RowEditorPage() {
     return (
       <div
         className={`flex min-w-0 flex-col gap-0 rounded px-1 ${displayFieldErrors[fieldKey]
-            ? isCourseRowFieldRequired(fieldKey)
+            ? isCourseRowFieldBlocking(fieldKey)
               ? 'bg-red-100'
               : 'bg-amber-100'
             : ''
@@ -1525,7 +1534,7 @@ export function RowEditorPage() {
                         className={`rounded px-2 py-1 text-xs font-bold ${selected
                           ? 'bg-white text-slate-900 shadow ring-1 ring-slate-200'
                           : 'text-slate-600 hover:bg-white/70'
-                          } ${hasIssue ? (isCourseRowFieldRequired(tab.key) ? 'text-red-700' : 'text-amber-700') : ''}`}
+                          } ${hasIssue ? (isCourseRowFieldBlocking(tab.key) ? 'text-red-700' : 'text-amber-700') : ''}`}
                         onClick={() => setActiveMetaTab(tab.key)}
                       >
                         {tab.label}

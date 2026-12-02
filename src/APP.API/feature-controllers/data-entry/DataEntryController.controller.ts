@@ -32,6 +32,7 @@ import { DataEntryDashboardService } from '@bll/services/data-entry/staging/Data
 import { DataEntryExportService } from '@bll/services/data-entry/staging/DataEntryExportService';
 import { DataEntryApplyFilledService } from '@bll/services/data-entry/staging/DataEntryApplyFilledService';
 import { DataEntryUnpublishedCourseService } from '@bll/services/data-entry/staging/DataEntryUnpublishedCourseService';
+import { DataEntrySettingsService } from '@bll/services/data-entry/staging/DataEntrySettingsService';
 import {
   RemapUnpublishedEnglishScoresRequestDto,
   RemapUnpublishedTuitionRequestDto,
@@ -75,7 +76,35 @@ export class DataEntryController {
     private readonly exportService: DataEntryExportService,
     private readonly applyFilled: DataEntryApplyFilledService,
     private readonly unpublished: DataEntryUnpublishedCourseService,
+    private readonly settings: DataEntrySettingsService,
   ) {}
+
+  @Get('known-taxonomy')
+  @ApiOperation({
+    summary:
+      'Known programmes/degrees (EXIST_PROGRAM, EXIST_DEGREE) and banned course-name words',
+  })
+  getKnownTaxonomy() {
+    return this.settings.getKnownTaxonomy();
+  }
+
+  @Get('settings/export-all-rows')
+  @ApiOperation({ summary: 'Emergency toggle: Export CSV includes invalid rows' })
+  async getExportAllRows() {
+    return { exportAllRows: await this.settings.getExportAllRows() };
+  }
+
+  @Patch('settings/export-all-rows')
+  @ApiOperation({ summary: 'Turn the emergency export-all-rows toggle on or off' })
+  setExportAllRows(
+    @CurrentUser() user: ICurrentUser,
+    @Body() body: { exportAllRows?: unknown },
+  ) {
+    if (typeof body?.exportAllRows !== 'boolean') {
+      throw new BadRequestException('exportAllRows must be true or false');
+    }
+    return this.settings.setExportAllRows(body.exportAllRows, user.userId);
+  }
 
   /** Destination countries with staging batch counts for the admin home. */
   @Get('destinations')
@@ -555,7 +584,7 @@ export class DataEntryController {
   @ApiProduces('text/csv')
   @ApiOperation({
     summary:
-      'Stream staging CSV. Default: valid rows only. DATA_ENTRY_EXPORT_ALL_ROWS=true exports every row. format=data-fix: all course rows.',
+      'Stream staging CSV. Default: valid rows only. The export-all-rows toggle (settings) exports every row. format=data-fix: all course rows.',
   })
   async exportValidCsv(
     @Param('batchId', ParseUUIDPipe) batchId: string,

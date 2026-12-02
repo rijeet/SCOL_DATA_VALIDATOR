@@ -26,7 +26,7 @@ import {
 import { GenerateApplyFilledUploadUrlRequestDto } from '@shared/dtos/data-entry/GenerateApplyFilledUploadUrlRequestDto';
 import { ApplyFilledCsvResultDto } from '@shared/dtos/data-entry/ApplyFilledCsvResultDto';
 import { courseCommissionAmount } from '@shared/validation/courseCommissionAmount';
-import { isCourseRowFieldRequired } from '@shared/validation/courseRowFieldValidation';
+import { isCourseRowFieldBlocking } from '@shared/validation/courseRowFieldValidation';
 import { parseOptionalDecimal } from '../course/parsers/courseCsvFieldParsers';
 import { parseIntakeInfoList } from '../course/parsers/courseIntakeInfoParser';
 import { parseCsv } from '../common/engine/CsvParser';
@@ -179,7 +179,7 @@ export class DataEntryApplyFilledService {
           this.courseValidator.validateRowFieldErrors(courseRow);
         row.fields = normalized;
         row.fieldErrors = fieldErrors;
-        row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+        row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
         await manager.save(DataEntryCourseRows, row);
         result.updated += 1;
 
@@ -314,7 +314,9 @@ export class DataEntryApplyFilledService {
             intakeYear: intake.year,
             intakeMonth: intake.month,
             courseDuration: sibling?.courseDuration,
-            applicationDeadline: sibling?.applicationDeadline,
+            // Deadline disabled: never copy a deadline forward.
+            // applicationDeadline: sibling?.applicationDeadline,
+            applicationDeadline: undefined,
             tuitionFee: tuition,
             currency: sibling?.currency,
             initialDeposit: sibling?.initialDeposit,

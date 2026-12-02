@@ -3,6 +3,10 @@ import { normalizeCommissionType } from '@shared/constants/amountTypes.constants
 import { canonicalEntryDegreeName } from '@shared/constants/degreeSeeds.constants';
 import { CourseImportSchema } from '../course/CourseImportSchema';
 import {
+  formatIntakeInfoList,
+  parseIntakeInfoList,
+} from '../course/parsers/courseIntakeInfoParser';
+import {
   DATA_ENTRY_HELPER_CLOUD_PATHS,
   type DataEntryHelperKey,
 } from '@shared/constants/dataEntryCloud.constants';
@@ -19,6 +23,20 @@ export const COURSE_STAGING_FIELD_KEYS = [
 
 export type CourseStagingFieldKey = (typeof COURSE_STAGING_FIELD_KEYS)[number];
 
+/**
+ * Rewrites intakeInfo in the bulk-intake format (`Jan-27, Sep-27`), sorted and
+ * de-duplicated, so `January 2027` and `Jan 27` become one `Jan-27`.
+ * If any part cannot be parsed, the raw text is kept so validation can flag it.
+ */
+export function canonicalIntakeInfo(raw: string | undefined): string {
+  const text = (raw ?? '').trim();
+  if (!text) return '';
+  const parts = text.split(',').map((p) => p.trim()).filter(Boolean);
+  const parsed = parseIntakeInfoList(text);
+  if (parsed.length !== parts.length) return text;
+  return formatIntakeInfoList(parsed);
+}
+
 export function normalizeStagingCourseRow(row: CsvRow): Record<string, string> {
   const out: Record<string, string> = {};
   for (const key of COURSE_STAGING_FIELD_KEYS) {
@@ -31,5 +49,8 @@ export function normalizeStagingCourseRow(row: CsvRow): Record<string, string> {
   if (minDeg) out.minDegreeName = minDeg;
   const highDeg = canonicalEntryDegreeName(out.higherDegreeName);
   if (highDeg) out.higherDegreeName = highDeg;
+  out.intakeInfo = canonicalIntakeInfo(out.intakeInfo);
+  // Deadline disabled: the column is kept but its value is always stored empty.
+  out.applicationDeadline = '';
   return out;
 }

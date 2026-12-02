@@ -48,7 +48,7 @@ import {
   normalizeStagingUniversityRow,
 } from '../university/UniversityImportSchema';
 import { UniversityRowValidator } from '../university/UniversityRowValidator';
-import { isCourseRowFieldRequired } from '@shared/validation/courseRowFieldValidation';
+import { isCourseRowFieldBlocking } from '@shared/validation/courseRowFieldValidation';
 import { DataEntryStorageKeyBuilder } from './DataEntryStorageKeyBuilder';
 import { ensureCourseKeys } from './assignCourseKeys';
 import { DataEntryPublishService } from './DataEntryPublishService';
@@ -520,7 +520,7 @@ export class DataEntryUploadService {
       ) {
         fieldErrors.uniName = `This CSV is for ${catalogUniName}`;
       }
-      const isValid = !Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+      const isValid = !Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
       if (!isValid) invalidCount++;
       return this.db.Set(DataEntryCourseRows).create({
         batchId: batch.id,

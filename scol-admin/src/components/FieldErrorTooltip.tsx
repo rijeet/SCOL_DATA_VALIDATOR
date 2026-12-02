@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { hintForField } from '../lib/fieldErrorHints';
-import { isCourseRowFieldRequired } from '../lib/courseRowFieldValidation';
+import { isCourseRowFieldBlocking } from '../lib/courseRowFieldValidation';
 
 type Props = {
   fieldKey: string;
@@ -25,7 +25,7 @@ export function FieldErrorTooltip({
     return <>{children}</>;
   }
   const hint = hintForField(fieldKey);
-  const required = requiredProp ?? isCourseRowFieldRequired(fieldKey);
+  const required = requiredProp ?? isCourseRowFieldBlocking(fieldKey);
   const tone = required
     ? { border: 'border-red-200', text: 'text-red-700', hintBorder: 'border-amber-100' }
     : { border: 'border-amber-200', text: 'text-amber-800', hintBorder: 'border-amber-100' };

@@ -19,6 +19,7 @@ import {
 import { CourseImportSchema } from '../course/CourseImportSchema';
 import { UNIVERSITY_INPUT_HEADERS } from '../university/UniversityImportSchema';
 import { ensureCourseKeys } from './assignCourseKeys';
+import { DataEntrySettingsService } from './DataEntrySettingsService';
 
 const PAGE_SIZE = 500;
 
@@ -44,10 +45,13 @@ export class DataEntryExportService {
   constructor(
     private readonly db: AppDbContext,
     private readonly config: ConfigService,
+    private readonly settings: DataEntrySettingsService,
   ) {}
 
-  private exportAllRows(): boolean {
-    return this.config.get<boolean>('DATA_ENTRY_EXPORT_ALL_ROWS') === true;
+  /** Emergency toggle now lives in the DB (Import Uni CSV page), not .env. */
+  private exportAllRows(): Promise<boolean> {
+    // return this.config.get<boolean>('DATA_ENTRY_EXPORT_ALL_ROWS') === true;
+    return this.settings.getExportAllRows();
   }
 
   async openValidCsvStream(
@@ -86,7 +90,7 @@ export class DataEntryExportService {
         ? DATA_FIX_CSV_HEADERS
         : CourseImportSchema.inputHeaders;
 
-    const allRows = dataFix || this.exportAllRows();
+    const allRows = dataFix || (await this.exportAllRows());
     const rowCount = allRows
       ? await this.db.Set(entity).count({ where: { batchId } })
       : await this.db.Set(entity).count({

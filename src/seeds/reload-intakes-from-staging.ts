@@ -161,7 +161,8 @@ async function reloadRowIntakes(
           intakeYear: intake.year,
           intakeMonth: intake.month,
           courseDuration: sibling?.courseDuration,
-          applicationDeadline: sibling?.applicationDeadline,
+          // Deadline disabled: never copy a deadline forward.
+          applicationDeadline: undefined, // sibling?.applicationDeadline,
           tuitionFee: sibling?.tuitionFee,
           currency: sibling?.currency,
           initialDeposit: sibling?.initialDeposit,

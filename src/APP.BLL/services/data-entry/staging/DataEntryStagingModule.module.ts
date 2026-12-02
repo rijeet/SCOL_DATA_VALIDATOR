@@ -10,6 +10,7 @@ import { DataEntryDashboardService } from './DataEntryDashboardService';
 import { DataEntryExportService } from './DataEntryExportService';
 import { DataEntryApplyFilledService } from './DataEntryApplyFilledService';
 import { DataEntryUnpublishedCourseService } from './DataEntryUnpublishedCourseService';
+import { DataEntrySettingsService } from './DataEntrySettingsService';
 
 @Module({
   imports: [StorageModule],
@@ -24,6 +25,7 @@ import { DataEntryUnpublishedCourseService } from './DataEntryUnpublishedCourseS
     DataEntryExportService,
     DataEntryApplyFilledService,
     DataEntryUnpublishedCourseService,
+    DataEntrySettingsService,
   ],
   exports: [
     DataEntryStagingService,
@@ -33,6 +35,7 @@ import { DataEntryUnpublishedCourseService } from './DataEntryUnpublishedCourseS
     DataEntryExportService,
     DataEntryApplyFilledService,
     DataEntryUnpublishedCourseService,
+    DataEntrySettingsService,
   ],
 })
 export class DataEntryStagingModule {}

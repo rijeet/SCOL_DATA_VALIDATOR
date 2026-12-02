@@ -117,7 +117,9 @@ export async function publishStagingRowToCatalog(
   await manager.delete(CourseEngReq, { uniCourseId: course.id });
 
   const duration = parseCourseDurationMonths(fields.courseDuration ?? '');
-  const deadline = parseOptionalDate(fields.applicationDeadline ?? '');
+  // Deadline disabled: always publish an empty deadline.
+  // const deadline = parseOptionalDate(fields.applicationDeadline ?? '');
+  const deadline: Date | undefined = undefined;
   const scholarshipName = (fields.scholarshipName ?? '').trim();
   const keptIntakeIds: string[] = [];
 

@@ -63,6 +63,7 @@ import { DataEntryBatches } from '@entity/entities/DataEntryBatches.entity';
 import { DataEntryCourseRows } from '@entity/entities/DataEntryCourseRows.entity';
 import { DataEntryUniversityRows } from '@entity/entities/DataEntryUniversityRows.entity';
 import { DataEntryDashboardSnapshots } from '@entity/entities/DataEntryDashboardSnapshots.entity';
+import { DataEntryAppSettings } from '@entity/entities/DataEntryAppSettings.entity';
 import { AppDbContext } from './AppDbContext';
 
 @Global()
@@ -133,6 +134,7 @@ import { AppDbContext } from './AppDbContext';
             DataEntryCourseRows,
             DataEntryUniversityRows,
             DataEntryDashboardSnapshots,
+            DataEntryAppSettings,
           ],
           synchronize: false,
           logging: getAppStage() === 'dev' ? ['error', 'warn'] : ['error'],
@@ -201,6 +203,7 @@ import { AppDbContext } from './AppDbContext';
       DataEntryCourseRows,
       DataEntryUniversityRows,
       DataEntryDashboardSnapshots,
+      DataEntryAppSettings,
     ]),
   ],
   providers: [AppDbContext],
