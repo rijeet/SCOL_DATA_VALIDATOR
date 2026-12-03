@@ -13,11 +13,23 @@ export type ToeflPreview = {
   items: ToeflPreviewItem[];
 };
 
-/** ETS Speaking (0–30) band only, index is the old section score. */
+/** Lower of Reading/Listening band (0–30), index is the old section score. */
 const SECTION_BAND = [
-  1, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 2, 2, 2, 2.5, 2.5, 2.5, 3, 3, 3.5,
-  3.5, 4, 4, 4, 4.5, 4.5, 5, 5, 5.5, 6, 6, 6,
+  1, 1, 1.5, 1.5, 2, 2, 2.5, 2.5, 2.5, 3, 3, 3, 3, 3.5, 3.5, 3.5, 3.5, 3.5, 4,
+  4, 4, 4, 4.5, 4.5, 5, 5, 5, 5.5, 5.5, 6, 6,
 ];
+
+/** No TOEFL requirement may go below these. */
+const MIN_OVERALL = 3.5;
+const MIN_SECTION = 3;
+
+function minFor(kind: ToeflScoreKind): number {
+  return kind === 'overall' ? MIN_OVERALL : MIN_SECTION;
+}
+
+function floored(kind: ToeflScoreKind, band: number): string {
+  return formatBand(Math.max(band, minFor(kind)));
+}
 
 const OVERALL_BANDS: [number, number][] = [
   [114, 6],
@@ -47,18 +59,19 @@ export function classifyToeflScore(
   if (!text) return { status: 'skip' };
   const n = Number(text.replace(/,/g, ''));
   if (!Number.isFinite(n)) return { status: 'no-match' };
-  if (n >= 1 && n <= 6) return { status: 'skip' };
+  if (n >= 0 && n <= 6) {
+    // Already on the new scale: only raise it to the floor.
+    if (n >= minFor(kind)) return { status: 'skip' };
+    return { status: 'mapped', suggested: floored(kind, n) };
+  }
   if (kind === 'overall') {
     if (n < 0 || n > 120) return { status: 'no-match' };
-    if (n <= 6) return { status: 'skip' };
-    return { status: 'mapped', suggested: formatBand(overallBand(n)) };
+    return { status: 'mapped', suggested: floored(kind, overallBand(n)) };
   }
   if (n < 0 || n > 30) return { status: 'no-match' };
-  if (n <= 6) return { status: 'skip' };
-  const index = Math.round(n);
-  const band = SECTION_BAND[index];
+  const band = SECTION_BAND[Math.round(n)];
   if (band == null) return { status: 'no-match' };
-  return { status: 'mapped', suggested: formatBand(band) };
+  return { status: 'mapped', suggested: floored(kind, band) };
 }
 
 export function collectToeflPreview(
@@ -102,9 +115,10 @@ export function mapImportedToefl(overall: string, section: string): {
   };
 }
 
-export function isNewToeflScore(raw: string): boolean {
+export function isNewToeflScore(raw: string, kind?: ToeflScoreKind): boolean {
   const n = Number(raw.trim());
-  return Number.isFinite(n) && n >= 1 && n <= 6;
+  const min = kind ? minFor(kind) : 1;
+  return Number.isFinite(n) && n >= min && n <= 6;
 }
 
 function replaceIfMapped(kind: ToeflScoreKind, raw: string): string {
@@ -118,8 +132,8 @@ export function checkedToeflPairs(
   reject: (message: string) => never,
 ): { kind: ToeflScoreKind; from: string; to: string }[] {
   return pairs.map((pair) => {
-    if (!isNewToeflScore(pair.to)) {
-      reject(`New ${pair.kind} score must be from 1 to 6`);
+    if (!isNewToeflScore(pair.to, pair.kind)) {
+      reject(`New ${pair.kind} score must be from ${minFor(pair.kind)} to 6`);
     }
     return {
       kind: pair.kind,
