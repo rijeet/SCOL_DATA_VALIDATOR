@@ -13,7 +13,6 @@ import {
 /**
  * Discovers all ICronJob providers and registers them with SchedulerRegistry
  * based on IJobConfig (global + per-job enable flags and cron expressions)
- * 
  */
 @Injectable()
 export class CronJobRegistrar implements OnModuleInit, OnModuleDestroy {
