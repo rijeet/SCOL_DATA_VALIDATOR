@@ -19,6 +19,10 @@ import { AdminShell } from '../components/AdminShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LoadingSplash } from '../components/LoadingSplash';
 import { MetaBlockEditor } from '../components/MetaBlockEditor';
+import {
+  DuplicateCoursesPanel,
+  type CourseDuplicateGroup,
+} from '../components/DuplicateCoursesPanel';
 import { apiFetch } from '../lib/api';
 import {
   AMOUNT_TYPES,
@@ -187,6 +191,7 @@ type SnapshotPayload = {
   intakesByUni?: UniIntakes[];
   programmes?: ProgrammeItem[];
   entryDegreesByUni?: EntryDegreeGroup[];
+  duplicates?: CourseDuplicateGroup[];
   geo: {
     countries: GeoItem[];
     statesByCountryId: Record<string, GeoItem[]>;
@@ -1299,6 +1304,7 @@ export function DashboardPage() {
             {remapNotice}
           </p>
         )}
+        <DuplicateCoursesPanel groups={payload?.duplicates} />
 
         {!payload ? (
           <p className="font-bold text-slate-600">

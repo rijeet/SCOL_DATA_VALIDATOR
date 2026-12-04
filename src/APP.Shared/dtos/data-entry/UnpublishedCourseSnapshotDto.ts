@@ -1,3 +1,5 @@
+import type { CourseDuplicateGroup } from './CourseDuplicateDto';
+
 export type UnpublishedUniversity = {
   batchId: string;
   uniName: string;
@@ -112,6 +114,7 @@ export type UnpublishedCourseSnapshot = {
   programmes: UnpublishedProgrammeItem[];
   scholarships: UnpublishedScholarshipItem[];
   intakesByUni: UnpublishedUniIntakes[];
+  duplicates: CourseDuplicateGroup[];
 };
 
 export type UnpublishedDegreeCourseItem = {

@@ -54,6 +54,7 @@ import { UniversityRowValidator } from '../university/UniversityRowValidator';
 import { isCourseRowFieldBlocking } from '@shared/validation/courseRowFieldValidation';
 import { DataEntryStorageKeyBuilder } from './DataEntryStorageKeyBuilder';
 import { ensureCourseKeys } from './assignCourseKeys';
+import { markCourseDuplicatesInBatch } from './courseDuplicates';
 import { DataEntryPublishService } from './DataEntryPublishService';
 import type { CsvRow } from '../common/abstractions/CsvImportProcessor';
 
@@ -528,7 +529,12 @@ export class DataEntryUploadService {
     await this.db.Set(DataEntryBatches).save(batch);
     await this.db.transaction(async (manager) => {
       await ensureCourseKeys(manager, batch);
+      await markCourseDuplicatesInBatch(manager, batch.id);
     });
+    batch.invalidRowCount = await this.db
+      .Set(DataEntryCourseRows)
+      .count({ where: { batchId: batch.id, isValid: false } });
+    await this.db.Set(DataEntryBatches).save(batch);
   }
 
   private async snapshotHelpers(batch: DataEntryBatches): Promise<void> {

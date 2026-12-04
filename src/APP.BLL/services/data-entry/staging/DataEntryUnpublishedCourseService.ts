@@ -55,6 +55,7 @@ import {
   normalizeStagingCourseRow,
 } from './courseStagingHeaders';
 import { DataEntryStagingService } from './DataEntryStagingService';
+import { courseDuplicateGroups } from './courseDuplicates';
 
 const SKIPPED_STATUSES = [
   DataEntryBatchStatus.PUBLISHED,
@@ -389,6 +390,9 @@ export class DataEntryUnpublishedCourseService {
         .sort((a, b) => a.name.localeCompare(b.name)),
       scholarships,
       intakesByUni: intakesByUni.filter((u) => u.intakes.length > 0),
+      duplicates: courseDuplicateGroups(
+        loaded.map(({ batch, rows }) => ({ batch, uniName: uniLabel(batch), rows })),
+      ),
     };
   }
 

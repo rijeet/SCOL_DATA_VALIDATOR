@@ -7,7 +7,12 @@ import type { EntityManager } from 'typeorm';
 import { AppDbContext } from '@infra/db/typeorm/AppDbContext';
 import { CourseEngReq } from '@entity/entities/CourseEngReq.entity';
 import { CourseIntakeScholarships } from '@entity/entities/CourseIntakeScholarships.entity';
-import { DataEntryBatches } from '@entity/entities/DataEntryBatches.entity';
+import {
+  DataEntryBatches,
+  DataEntryBatchStatus,
+} from '@entity/entities/DataEntryBatches.entity';
+import type { CourseDuplicateGroup } from '@shared/dtos/data-entry/CourseDuplicateDto';
+import { courseDuplicateGroups } from './courseDuplicates';
 import { DataEntryCourseRows } from '@entity/entities/DataEntryCourseRows.entity';
 import { DataEntryDashboardSnapshots } from '@entity/entities/DataEntryDashboardSnapshots.entity';
 import { SysAcademicDegrees } from '@entity/entities/SysAcademicDegrees.entity';
@@ -1572,6 +1577,35 @@ export class DataEntryDashboardService {
     return new Map(degrees.map((d) => [d.id, d.degreeName]));
   }
 
+  /** Same uni + degree + course rows in each university's latest published course batch. */
+  private async publishedDuplicates(): Promise<CourseDuplicateGroup[]> {
+    const batches = await this.db.Set(DataEntryBatches).find({
+      where: { batchType: DataEntryBatchType.COURSE },
+      order: { createdAt: 'DESC' },
+    });
+    const seen = new Set<string>();
+    const loaded: Parameters<typeof courseDuplicateGroups>[0] = [];
+    for (const batch of batches) {
+      const key = batch.sysUniversityId
+        ? `id:${batch.sysUniversityId}`
+        : `name:${batch.universityKey.trim().toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (batch.status !== DataEntryBatchStatus.PUBLISHED) continue;
+      const rows = await this.db.Set(DataEntryCourseRows).find({
+        where: { batchId: batch.id },
+        select: ['rowIndex', 'fields'],
+        order: { rowIndex: 'ASC' },
+      });
+      loaded.push({
+        batch,
+        uniName: (batch.displayName || batch.universityKey || 'University').trim(),
+        rows,
+      });
+    }
+    return courseDuplicateGroups(loaded);
+  }
+
   private async latestRow(): Promise<DataEntryDashboardSnapshots | null> {
     const rows = await this.db.Set(DataEntryDashboardSnapshots).find({
       order: { updatedAt: 'DESC' },
@@ -2125,6 +2159,7 @@ export class DataEntryDashboardService {
       intakesByUni: [...intakesByUniMap.values()],
       programmes: [...programmesById.values()],
       entryDegreesByUni,
+      duplicates: await this.publishedDuplicates(),
       geo: {
         countries: countries
           .filter(

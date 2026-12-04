@@ -16,6 +16,10 @@ import {
 import { AdminShell } from '../components/AdminShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MetaBlockEditor } from '../components/MetaBlockEditor';
+import {
+  DuplicateCoursesPanel,
+  type CourseDuplicateGroup,
+} from '../components/DuplicateCoursesPanel';
 import { apiFetch } from '../lib/api';
 import { AMOUNT_TYPES, normalizeCommissionType } from '../lib/amountTypes';
 import { DEGREE_SEEDS } from '../lib/degreeSeeds';
@@ -82,6 +86,7 @@ type Snapshot = {
     uniName: string;
     intakes: { year: number; month: number; courseCount: number }[];
   }[];
+  duplicates?: CourseDuplicateGroup[];
 };
 
 type ToeflPreview = {
@@ -744,6 +749,7 @@ export function UnpublishedCoursesPage() {
         {notice && (
           <p className="mb-4 text-sm font-bold text-emerald-700">{notice}</p>
         )}
+        <DuplicateCoursesPanel groups={payload?.duplicates} />
 
         <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-600">

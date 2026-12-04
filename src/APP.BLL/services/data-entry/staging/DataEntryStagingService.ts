@@ -26,6 +26,7 @@ import { DataEntryPublishService } from './DataEntryPublishService';
 import { DataEntryDashboardService } from './DataEntryDashboardService';
 import { DataEntryCatalogLookup } from './DataEntryCatalogLookup';
 import { universityCatalogInfoUpdate } from './publishUniversityRowToCatalog';
+import { markCourseDuplicatesInBatch } from './courseDuplicates';
 import type { CsvRow } from '../common/abstractions/CsvImportProcessor';
 import type { EntityManager } from 'typeorm';
 import {
@@ -449,6 +450,9 @@ export class DataEntryStagingService {
       batch.batchType === DataEntryBatchType.UNIVERSITY
         ? DataEntryUniversityRows
         : DataEntryCourseRows;
+    if (batch.batchType !== DataEntryBatchType.UNIVERSITY) {
+      await markCourseDuplicatesInBatch(this.db.manager, batchId);
+    }
     const invalidRowCount = await this.db
       .Set(table)
       .count({ where: { batchId, isValid: false } });

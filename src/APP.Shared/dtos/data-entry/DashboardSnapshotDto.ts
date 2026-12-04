@@ -1,3 +1,5 @@
+import type { CourseDuplicateGroup } from './CourseDuplicateDto';
+
 export type DashboardGeoItem = {
   id: string;
   name: string;
@@ -129,6 +131,7 @@ export type DashboardSnapshotPayload = {
   intakesByUni: DashboardUniIntakes[];
   programmes: DashboardProgrammeItem[];
   entryDegreesByUni: DashboardEntryDegreeGroup[];
+  duplicates?: CourseDuplicateGroup[];
   geo: {
     countries: DashboardGeoItem[];
     statesByCountryId: Record<string, DashboardGeoItem[]>;
