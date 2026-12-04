@@ -6,7 +6,6 @@ import { FieldErrorTooltip } from '../components/FieldErrorTooltip';
 import { LoadingSplash } from '../components/LoadingSplash';
 import { AcademicReqPanel } from '../components/AcademicReqPanel';
 import { CourseUrlReferencePanel } from '../components/CourseUrlReferencePanel';
-import { UniversityHelpersPanel } from '../components/UniversityHelpersPanel';
 import { apiFetch } from '../lib/api';
 import {
   adjacentInvalidIndex,
@@ -23,14 +22,14 @@ import {
   DEGREE_SEEDS,
 } from '../lib/degreeSeeds';
 import {
+  isCourseRowFieldBlocking,
   isCourseRowFieldRequired,
   validateCourseRowScoreAndCompleteness,
 } from '../lib/courseRowFieldValidation';
-import {
-  getJsonParseError,
-  prettifyJson,
-  prettifyMetaFields,
-} from '../lib/prettifyJson';
+import { loadKnownTaxonomy } from '../lib/knownTaxonomy';
+import { MetaBlockEditor } from '../components/MetaBlockEditor';
+import { metaFieldError } from '../lib/metaBlocks';
+import { prettifyMetaFields } from '../lib/prettifyJson';
 import {
   clearWorkSession,
   setWorkSession,
@@ -161,6 +160,13 @@ function sameFields(
 }
 
 export function RowEditorPage() {
+  // Banned course/degree words come from the server (COURSE_NAME_BANNED_WORDS).
+  const [, setTaxonomyTick] = useState(0);
+  useEffect(() => {
+    loadKnownTaxonomy()
+      .then(() => setTaxonomyTick((t) => t + 1))
+      .catch(() => undefined);
+  }, []);
   const navigate = useNavigate();
   const { batchId, rowIndex } = useParams();
   const idx = Number(rowIndex ?? '1');
@@ -176,7 +182,6 @@ export function RowEditorPage() {
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishNotice, setPublishNotice] = useState<PublishResult | null>(null);
   const [invalidRows, setInvalidRows] = useState<number[]>([]);
-  const [helpersOpen, setHelpersOpen] = useState(false);
   const [academicReqOpen, setAcademicReqOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [jumpRowInput, setJumpRowInput] = useState('');
@@ -505,7 +510,7 @@ export function RowEditorPage() {
       width === 'full' ? 'w-full' : 'field-fit',
       'rounded border px-1.5 py-0.5 text-sm font-bold leading-tight',
       invalid
-        ? isCourseRowFieldRequired(key)
+        ? isCourseRowFieldBlocking(key)
           ? 'border-red-400 bg-red-50'
           : 'border-amber-400 bg-amber-50'
         : 'border-slate-300/80 bg-white',
@@ -671,33 +676,16 @@ export function RowEditorPage() {
     );
   }
 
-  function handleMetaBlur(key: string) {
-    const raw = draftRef.current[key] ?? '';
-    const pretty = prettifyJson(raw);
-    if (pretty !== raw) {
-      const next = { ...draftRef.current, [key]: pretty };
-      draftRef.current = next;
-      setDraft(next);
-    }
-    void flushSave();
-  }
-
-  function formatMetaField(key: string) {
-    const pretty = prettifyJson(draftRef.current[key] ?? '');
-    setField(key, pretty);
-    void flushSave();
-  }
-
   function renderMetaPanel(key: string, title: string, tint: string) {
     if (!hasField(key, draft, row)) return null;
     const value = draft[key] ?? '';
-    const jsonErr = getJsonParseError(value);
+    const jsonErr = metaFieldError(value);
     const serverErr = displayFieldErrors[key];
     return (
       <section
         key={key}
         className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border shadow-sm ${serverErr || jsonErr
-          ? isCourseRowFieldRequired(key)
+          ? isCourseRowFieldBlocking(key)
             ? 'border-red-200 bg-white'
             : 'border-amber-200 bg-amber-50'
           : 'border-slate-200 bg-white'
@@ -716,7 +704,7 @@ export function RowEditorPage() {
                 jsonError={jsonErr}
               >
                 <span
-                  className={`cursor-help rounded px-1 py-0.5 text-xs font-bold ${isCourseRowFieldRequired(key)
+                  className={`cursor-help rounded px-1 py-0.5 text-xs font-bold ${isCourseRowFieldBlocking(key)
                     ? 'bg-red-100 text-red-700'
                     : 'bg-amber-100 text-amber-800'
                     }`}
@@ -727,13 +715,6 @@ export function RowEditorPage() {
               </FieldErrorTooltip>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => formatMetaField(key)}
-            className="shrink-0 rounded border border-slate-300 px-1.5 py-0.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
-          >
-            Format JSON
-          </button>
         </header>
         <FieldErrorTooltip
           fieldKey={key}
@@ -741,17 +722,13 @@ export function RowEditorPage() {
           jsonError={jsonErr}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <textarea
-            className={inputClass(
-              key,
-              `min-h-0 flex-1 resize-none border-0 px-2 py-2 font-mono text-sm font-bold leading-relaxed whitespace-pre shadow-none focus:ring-1 focus:ring-slate-300 ${jsonErr && value.trim() ? 'bg-red-50/50' : 'bg-slate-50/40'
-              }`,
-            )}
+          <MetaBlockEditor
+            resetKey={`${idx}:${key}`}
             value={value}
-            onChange={(e) => setField(key, e.target.value)}
-            onBlur={() => handleMetaBlur(key)}
-            spellCheck={false}
-            aria-invalid={Boolean(serverErr || jsonErr)}
+            invalid={Boolean(serverErr || jsonErr)}
+            onChange={(next) => setField(key, next)}
+            onBlur={() => void flushSave()}
+            className="min-h-0 flex-1 overflow-auto p-2"
           />
         </FieldErrorTooltip>
       </section>
@@ -826,7 +803,7 @@ export function RowEditorPage() {
     msg?.trim(),
   );
   const requiredErrorCount = fieldErrorList.filter(([key]) =>
-    isCourseRowFieldRequired(key),
+    isCourseRowFieldBlocking(key),
   ).length;
   const optionalErrorCount = fieldErrorList.length - requiredErrorCount;
 
@@ -840,7 +817,7 @@ export function RowEditorPage() {
     return (
       <div
         className={`flex min-w-0 flex-col gap-0 rounded px-1 ${displayFieldErrors[fieldKey]
-            ? isCourseRowFieldRequired(fieldKey)
+            ? isCourseRowFieldBlocking(fieldKey)
               ? 'bg-red-100'
               : 'bg-amber-100'
             : ''
@@ -1133,16 +1110,6 @@ export function RowEditorPage() {
               Academic Req
             </button>
           )}
-          {batch?.universityKey && !batch.sysCountryId && (
-            <button
-              type="button"
-              onClick={() => setHelpersOpen(true)}
-              className="whitespace-nowrap rounded border border-slate-300 px-3 py-1.5 text-sm font-bold hover:bg-slate-50"
-            >
-              Helpers
-            </button>
-          )}
-
           {publishReadiness?.canPublish && (
             <button
               type="button"
@@ -1553,7 +1520,7 @@ export function RowEditorPage() {
                   {metaTabs.map((tab) => {
                     const jsonErr =
                       tab.key !== 'errorReason'
-                        ? getJsonParseError(draft[tab.key] ?? '')
+                        ? metaFieldError(draft[tab.key] ?? '')
                         : null;
                     const serverErr = displayFieldErrors[tab.key];
                     const hasIssue = Boolean(serverErr || jsonErr);
@@ -1567,7 +1534,7 @@ export function RowEditorPage() {
                         className={`rounded px-2 py-1 text-xs font-bold ${selected
                           ? 'bg-white text-slate-900 shadow ring-1 ring-slate-200'
                           : 'text-slate-600 hover:bg-white/70'
-                          } ${hasIssue ? (isCourseRowFieldRequired(tab.key) ? 'text-red-700' : 'text-amber-700') : ''}`}
+                          } ${hasIssue ? (isCourseRowFieldBlocking(tab.key) ? 'text-red-700' : 'text-amber-700') : ''}`}
                         onClick={() => setActiveMetaTab(tab.key)}
                       >
                         {tab.label}
@@ -1614,14 +1581,6 @@ export function RowEditorPage() {
           onClose={() => setAcademicReqOpen(false)}
         />
       )}
-      {batch?.universityKey && !batch.sysCountryId && (
-        <UniversityHelpersPanel
-          universityKey={batch.universityKey}
-          open={helpersOpen}
-          onClose={() => setHelpersOpen(false)}
-        />
-      )}
-
       <ConfirmDialog
         open={confirmPublish}
         title="Publish courses?"

@@ -13,7 +13,7 @@ import { SysEnglishTests } from '@entity/entities/SysEnglishTests.entity';
 import { DataEntryBatchType } from '@shared/enums/DataEntryBatchType.enum';
 import { DEGREE_SEEDS } from '@shared/constants/degreeSeeds.constants';
 import { normalizeCommissionType } from '@shared/constants/amountTypes.constants';
-import { isCourseRowFieldRequired } from '@shared/validation/courseRowFieldValidation';
+import { isCourseRowFieldBlocking } from '@shared/validation/courseRowFieldValidation';
 import {
   checkedToeflPairs,
   collectToeflPreview,
@@ -50,7 +50,10 @@ import {
   parseIntakeInfoList,
 } from '../course/parsers/courseIntakeInfoParser';
 import { CourseRowValidator } from '../course/validators/CourseRowValidator';
-import { normalizeStagingCourseRow } from './courseStagingHeaders';
+import {
+  canonicalIntakeInfo,
+  normalizeStagingCourseRow,
+} from './courseStagingHeaders';
 import { DataEntryStagingService } from './DataEntryStagingService';
 
 const SKIPPED_STATUSES = [
@@ -79,8 +82,8 @@ const ENGLISH_SCORE_FIELDS = [
     name: 'TOEFL',
     field: 'toeflMinOverall',
     section: 'toeflMinSection',
-    max: 120,
-    sectionMax: 30,
+    max: 6,
+    sectionMax: 6,
   },
 ] as const;
 
@@ -438,7 +441,9 @@ export class DataEntryUnpublishedCourseService {
         courseName:
           (row.fields.courseName ?? '').trim() || `Row ${row.rowIndex + 1}`,
         programmeName: (row.fields.programmeName ?? '').trim() || null,
-        applicationDeadline: (row.fields.applicationDeadline ?? '').trim() || null,
+        // Deadline disabled.
+        // applicationDeadline: (row.fields.applicationDeadline ?? '').trim() || null,
+        applicationDeadline: null,
         applicationFee: (row.fields.applicationFee ?? '').trim() || null,
       });
     }
@@ -784,7 +789,11 @@ export class DataEntryUnpublishedCourseService {
         return label;
       });
       if (!changed) return null;
-      return { ...fields, intakeInfo: next.filter(Boolean).join(', ') };
+      // Canonical Jan-27 form; also drops a duplicate when the target intake already exists.
+      return {
+        ...fields,
+        intakeInfo: canonicalIntakeInfo(next.filter(Boolean).join(', ')),
+      };
     });
     return { updated };
   }
@@ -902,7 +911,7 @@ export class DataEntryUnpublishedCourseService {
       const fieldErrors = this.validator.validateRowFieldErrors(courseRow);
       row.fields = normalized;
       row.fieldErrors = fieldErrors;
-      row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+      row.isValid = !Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
       await this.db.Set(DataEntryCourseRows).save(row);
       updated += 1;
     }
@@ -934,11 +943,15 @@ function checkedStagingDeadline(dto: {
   }
   const staging: Record<string, string> = {};
   if (hasDeadline) {
+    // Deadline disabled: any submitted deadline is stored empty.
+    /*
     const text = (dto.applicationDeadline ?? '').trim();
     if (text && !/^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
       throw new BadRequestException('Application deadline must be MM/DD/YYYY');
     }
     staging.applicationDeadline = text;
+    */
+    staging.applicationDeadline = '';
   }
   if (hasFee) {
     const text = (dto.applicationFee ?? '').trim();

@@ -2182,7 +2182,8 @@ function checkedDeadlinePatch(dto: {
   } = {};
   const staging: Record<string, string> = {};
   if (hasDeadline) {
-    const text = (dto.applicationDeadline ?? '').trim();
+    // Deadline disabled: any submitted deadline is cleared.
+    const text: string = ''; // (dto.applicationDeadline ?? '').trim();
     if (!text) {
       catalog.applicationDeadline = null;
       staging.applicationDeadline = '';
@@ -2363,8 +2364,8 @@ const ENGLISH_FIELD_SPECS: Record<
   TOEFL: {
     overall: 'toeflMinOverall',
     section: 'toeflMinSection',
-    overallMax: 120,
-    sectionMax: 30,
+    overallMax: 6,
+    sectionMax: 6,
   },
 };
 

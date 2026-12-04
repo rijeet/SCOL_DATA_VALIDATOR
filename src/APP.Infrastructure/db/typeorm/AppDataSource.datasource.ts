@@ -106,6 +106,7 @@ import { DataEntryBatches } from '@entity/entities/DataEntryBatches.entity';
 import { DataEntryCourseRows } from '@entity/entities/DataEntryCourseRows.entity';
 import { DataEntryUniversityRows } from '@entity/entities/DataEntryUniversityRows.entity';
 import { DataEntryDashboardSnapshots } from '@entity/entities/DataEntryDashboardSnapshots.entity';
+import { DataEntryAppSettings } from '@entity/entities/DataEntryAppSettings.entity';
 
 /**
  * AppDataSource - TypeORM DataSource for migrations and CLI operations
@@ -176,6 +177,7 @@ const AppDataSource = new DataSource({
     DataEntryCourseRows,
     DataEntryUniversityRows,
     DataEntryDashboardSnapshots,
+    DataEntryAppSettings,
   ],
 
   migrations: [migrationPath],

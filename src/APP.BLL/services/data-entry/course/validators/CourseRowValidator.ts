@@ -12,7 +12,7 @@ import {
 } from '../../common/abstractions/ImportErrorCode';
 import { parseMetaDataItems } from '../../common/engine/MetaDataParser';
 import {
-  isCourseRowFieldRequired,
+  isCourseRowFieldBlocking,
   validateCourseRowScoreAndCompleteness,
 } from '@shared/validation/courseRowFieldValidation';
 
@@ -38,7 +38,7 @@ export class CourseRowValidator {
     const invalid: ErrorCourseRow[] = [];
     for (const row of rows) {
       const fieldErrors = this.validateRowFieldErrors(row);
-      const hasRequiredErrors = Object.keys(fieldErrors).some(isCourseRowFieldRequired);
+      const hasRequiredErrors = Object.keys(fieldErrors).some(isCourseRowFieldBlocking);
       if (hasRequiredErrors) {
         const errorReason = formatImportError(
           ImportErrorCode.INVALID_FORMAT,
@@ -142,7 +142,7 @@ export class CourseRowValidator {
     for (const c of feeCols) {
       const x = (row[c] ?? '').trim();
       if (!x) continue;
-      if (c === 'tuitionFee' || c === 'scholarshipAmount') {
+      if (c === 'tuitionFee' || c === 'scholarshipAmount' || c === 'initialDeposit') {
         if (!/^\d+(\.\d+)?$/.test(x)) {
           errors[c] =
             `"${x}" is not a plain number (no commas, currency symbols or spaces)`;

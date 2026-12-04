@@ -5,6 +5,7 @@ import { AdminShell } from '../components/AdminShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LoadingSplash } from '../components/LoadingSplash';
 import { apiFetch } from '../lib/api';
+import { ExportAllRowsToggle } from '../components/ExportAllRowsToggle';
 import type { BatchItem, CountryUniversityItem } from '../lib/batches';
 import {
   canPublishValidRows,
@@ -251,6 +252,8 @@ export function CountryPage() {
             void onFilledFile(file);
           }}
         />
+
+        <ExportAllRowsToggle />
 
         <section className="mb-8">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

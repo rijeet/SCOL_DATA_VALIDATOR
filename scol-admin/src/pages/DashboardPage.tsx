@@ -18,12 +18,14 @@ import {
 import { AdminShell } from '../components/AdminShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LoadingSplash } from '../components/LoadingSplash';
+import { MetaBlockEditor } from '../components/MetaBlockEditor';
 import { apiFetch } from '../lib/api';
 import {
   AMOUNT_TYPES,
   normalizeCommissionType,
 } from '../lib/amountTypes';
 import { setWorkSession } from '../lib/workSession';
+import { NewTag, useKnownTaxonomy } from '../lib/knownTaxonomy';
 
 type GeoItem = { id: string; name: string };
 
@@ -270,6 +272,7 @@ function formatAmount(amount: string | null, amountType: string | null): string 
 }
 
 export function DashboardPage() {
+  const taxonomy = useKnownTaxonomy();
   const [payload, setPayload] = useState<SnapshotPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -319,7 +322,8 @@ export function DashboardPage() {
   const [deadlineCourses, setDeadlineCourses] = useState<DegreeCourseItem[] | null>(null);
   const [deadlineCoursesLoading, setDeadlineCoursesLoading] = useState(false);
   const [deadlineListTick, setDeadlineListTick] = useState(0);
-  const [deadlineDate, setDeadlineDate] = useState('');
+  // Deadline disabled: always empty (setter kept commented for re-enable).
+  const [deadlineDate /*, setDeadlineDate */] = useState('');
   const [deadlineFee, setDeadlineFee] = useState('');
   const [confirmDeadline, setConfirmDeadline] = useState(false);
   const [savingDeadline, setSavingDeadline] = useState(false);
@@ -1096,7 +1100,7 @@ export function DashboardPage() {
       setConfirmDeadline(false);
       setDeadlineListTick((tick) => tick + 1);
       setRemapNotice(
-        `Updated deadline and application fee on ${result.updated} rows at ${selectedDeadlineUni.uniName}.`,
+        `Updated application fee on ${result.updated} rows at ${selectedDeadlineUni.uniName}.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Deadline update failed');
@@ -1435,9 +1439,14 @@ export function DashboardPage() {
                                   </span>
                                   <span className="block truncate text-xs text-slate-500">
                                     {c.uniName}
-                                    {c.programmeName
-                                      ? ` · ${c.programmeName}`
-                                      : ''}
+                                    {c.programmeName ? (
+                                      <>
+                                        {' · '}
+                                        <NewTag kind="program" isNew={taxonomy.isNewProgram(c.programmeName)}>
+                                          {c.programmeName}
+                                        </NewTag>
+                                      </>
+                                    ) : null}
                                   </span>
                                 </span>
                                 {editable ? (
@@ -1471,7 +1480,9 @@ export function DashboardPage() {
                           onClick={() => openDegreeCourses(d)}
                           className="flex w-full items-center justify-between gap-3 border-b border-slate-50 py-1.5 text-left font-bold text-slate-800 hover:text-emerald-800"
                         >
-                          <span>{d.name}</span>
+                          <NewTag kind="degree" isNew={taxonomy.isNewDegree(d.name)}>
+                            <span>{d.name}</span>
+                          </NewTag>
                           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-slate-500">
                             {d.levelOrder != null
                               ? `Lvl ${d.levelOrder} · ${d.shownCount} courses`
@@ -1635,7 +1646,9 @@ export function DashboardPage() {
                             active ? 'text-emerald-800' : 'text-slate-800'
                           }`}
                         >
-                          <span>{p.name}</span>
+                          <NewTag kind="program" isNew={taxonomy.isNewProgram(p.name)}>
+                            <span>{p.name}</span>
+                          </NewTag>
                           <span className="shrink-0 text-xs text-slate-500">
                             {p.shownCount} courses
                           </span>
@@ -1810,24 +1823,22 @@ export function DashboardPage() {
                     const key = `${group.name}\0${group.amount}`;
                     return (
                       <div key={key} className="mb-3">
-                      <label
-                        className="mb-2 block text-sm font-bold text-slate-700"
-                      >
-                        {group.name || 'Scholarship'} · {group.amount} ·{' '}
-                        {group.courseCount}
-                        <textarea
-                          className="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium"
-                          rows={2}
-                          placeholder='[{"subtitle":"…","description":["…"]}]'
+                      <div className="mb-2">
+                        <p className="text-sm font-bold text-slate-700">
+                          {group.name || 'Scholarship'} · {group.amount} ·{' '}
+                          {group.courseCount}
+                        </p>
+                        <MetaBlockEditor
+                          className="mt-1"
                           value={schMetaFills[key] ?? ''}
-                          onChange={(e) =>
+                          onChange={(next) =>
                             setSchMetaFills((current) => ({
                               ...current,
-                              [key]: e.target.value,
+                              [key]: next,
                             }))
                           }
                         />
-                      </label>
+                      </div>
                       <ul className="mt-1 max-h-40 overflow-y-auto">
                         {(group.courses ?? []).map((course) => (
                           <li key={`${course.batchId}:${course.rowIndex}`}>
@@ -1942,7 +1953,11 @@ export function DashboardPage() {
                       <span className="min-w-0 truncate pr-3">
                         {s.name?.trim() || 'No scholarship'}
                       </span>
-                      <span className="text-slate-700">{s.degreeName}</span>
+                      <span className="text-slate-700">
+                        <NewTag kind="degree" isNew={taxonomy.isNewDegree(s.degreeName)}>
+                          {s.degreeName}
+                        </NewTag>
+                      </span>
                       <span className="text-right text-slate-800">
                         {s.name ? formatAmount(s.amount, null) : '—'}
                       </span>
@@ -2196,7 +2211,14 @@ export function DashboardPage() {
                             <span className="block truncate">{c.courseName}</span>
                             <span className="block truncate text-xs text-slate-500">
                               {c.uniName}
-                              {c.programmeName ? ` · ${c.programmeName}` : ''}
+                              {c.programmeName ? (
+                                <>
+                                  {' · '}
+                                  <NewTag kind="program" isNew={taxonomy.isNewProgram(c.programmeName)}>
+                                    {c.programmeName}
+                                  </NewTag>
+                                </>
+                              ) : null}
                             </span>
                           </span>
                           {editable ? (
@@ -2279,10 +2301,10 @@ export function DashboardPage() {
             <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <h2 className="mb-1 inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-600">
                 <CalendarRange className="h-4 w-4" aria-hidden />
-                Deadline and application fee
+                Application fee
               </h2>
               <p className="mb-3 text-sm font-medium text-slate-600">
-                Pick a university and intake, then set the deadline and fee for every course in that intake. Leave a box blank to clear that value.
+                Pick a university and intake, then set the application fee for every course in that intake. Deadlines are no longer collected.
               </p>
               <label className="mb-3 block text-sm font-bold text-slate-700">
                 University
@@ -2346,8 +2368,7 @@ export function DashboardPage() {
                         >
                           <span className="min-w-0 truncate font-bold">{course.courseName}</span>
                           <span className="shrink-0 text-xs font-bold text-slate-600">
-                            {course.applicationDeadline || 'No deadline'}
-                            {' · '}
+                            {/* Deadline disabled: {course.applicationDeadline || 'No deadline'}{' · '} */}
                             {course.applicationFee || 'No fee'}
                           </span>
                         </button>
@@ -2361,6 +2382,7 @@ export function DashboardPage() {
               )}
               {selectedDeadline && selectedDeadlineUni && (
                 <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  {/* Deadline disabled: deadlines are no longer collected.
                   <label className="text-sm font-bold text-slate-700">
                     Application deadline
                     <input
@@ -2370,6 +2392,7 @@ export function DashboardPage() {
                       onChange={(e) => setDeadlineDate(e.target.value)}
                     />
                   </label>
+                  */}
                   <label className="text-sm font-bold text-slate-700">
                     Application fee
                     <input
@@ -2382,9 +2405,8 @@ export function DashboardPage() {
                   <button
                     type="button"
                     disabled={
-                      (!deadlineDate.trim() && !deadlineFee.trim()) ||
-                      (deadlineDate.trim() !== '' &&
-                        !/^\d{2}\/\d{2}\/\d{4}$/.test(deadlineDate.trim())) ||
+                      // Deadline disabled (was: (!deadlineDate.trim() && !deadlineFee.trim()) || (deadlineDate.trim() !== '' && !/^\d{2}\/\d{2}\/\d{4}$/.test(deadlineDate.trim())) ||)
+                      !deadlineFee.trim() ||
                       (deadlineFee.trim() !== '' &&
                         !/^\d+(\.\d+)?$/.test(deadlineFee.trim()))
                     }
@@ -2858,8 +2880,8 @@ export function DashboardPage() {
 
         <ConfirmDialog
           open={confirmDeadline}
-          title="Set deadline and application fee?"
-          confirmLabel="Set deadline"
+          title="Set application fee?"
+          confirmLabel="Set fee"
           busyLabel="Updating…"
           tone="primary"
           busy={savingDeadline}
@@ -2870,7 +2892,7 @@ export function DashboardPage() {
           onConfirm={() => void saveDeadline()}
         >
           {selectedDeadline && selectedDeadlineUni
-            ? `Update ${intakeLabel(selectedDeadline.year, selectedDeadline.month)} at ${selectedDeadlineUni.uniName}. Deadline ${deadlineDate.trim() || 'cleared'}, application fee ${deadlineFee.trim() || 'cleared'}.`
+            ? `Update ${intakeLabel(selectedDeadline.year, selectedDeadline.month)} at ${selectedDeadlineUni.uniName}. Application fee ${deadlineFee.trim() || 'cleared'}.`
             : null}
         </ConfirmDialog>
 

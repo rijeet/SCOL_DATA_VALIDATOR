@@ -111,10 +111,17 @@ export const AppEnvSchema = Joi.object({
 
   DATA_ENTRY_CLOUD_ROOT: Joi.string().default('SCOL_DATA'),
   /** Emergency: Export CSV includes invalid rows as well as valid. */
-  DATA_ENTRY_EXPORT_ALL_ROWS: Joi.boolean()
-    .truthy('true', '1', 'yes')
-    .falsy('false', '0', 'no', '')
-    .default(false),
+  // Moved to a DB toggle on the Import Uni CSV page (DataEntryAppSettings.exportAllRows).
+  // DATA_ENTRY_EXPORT_ALL_ROWS: Joi.boolean()
+  //   .truthy('true', '1', 'yes')
+  //   .falsy('false', '0', 'no', '')
+  //   .default(false),
+
+  /** JSON string arrays. Programmes/degrees not listed show orange on Dashboard and Unpublished. */
+  EXIST_PROGRAM: Joi.string().allow('').optional(),
+  EXIST_DEGREE: Joi.string().allow('').optional(),
+  /** JSON string array of words not allowed in course or degree names. Default ["Online","Top-up"]. */
+  COURSE_NAME_BANNED_WORDS: Joi.string().allow('').optional(),
 
   CLOUDINARY_CLOUD_NAME: Joi.string().optional(),
   CLOUDINARY_API_KEY: Joi.string().optional(),

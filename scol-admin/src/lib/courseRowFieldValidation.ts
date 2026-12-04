@@ -38,6 +38,10 @@ export const COURSE_ROW_REQUIRED_FIELDS = [
   'minGpa',
   'ieltsMinOverall',
   'ieltsMinSection',
+  'toeflMinOverall',
+  'toeflMinSection',
+  'pteMinOverall',
+  'pteMinSection',
   'scholarshipName',
   'scholarshipAmount',
   'scholarshipType',
@@ -63,6 +67,49 @@ export function isCourseRowFieldRequired(fieldKey: string): boolean {
   return REQUIRED_FIELD_SET.has(fieldKey);
 }
 
+/** Optional fields whose errors still make a row invalid (both-or-neither pair). */
+const BLOCKING_OPTIONAL_FIELDS: ReadonlySet<string> = new Set([
+  'higherGpa',
+  'higherDegreeName',
+]);
+
+/** True when an error on this field makes the row invalid (shown red). */
+export function isCourseRowFieldBlocking(fieldKey: string): boolean {
+  return REQUIRED_FIELD_SET.has(fieldKey) || BLOCKING_OPTIONAL_FIELDS.has(fieldKey);
+}
+
+/** Words not allowed in course or degree names (COURSE_NAME_BANNED_WORDS env). */
+export const DEFAULT_COURSE_NAME_BANNED_WORDS = ['Online', 'Top-up'];
+let courseNameBannedWords: string[] = [...DEFAULT_COURSE_NAME_BANNED_WORDS];
+
+export function setCourseNameBannedWords(words: string[] | null | undefined): void {
+  courseNameBannedWords = (words ?? []).map((w) => String(w).trim()).filter(Boolean);
+}
+
+export function getCourseNameBannedWords(): string[] {
+  return [...courseNameBannedWords];
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * First banned word found in text. Case-insensitive, whole word; spaces, hyphens
+ * and underscores inside the word are optional ("top up" = "top-up" = "topup").
+ */
+export function findBannedWord(text: string): string | null {
+  if (!text.trim()) return null;
+  for (const word of courseNameBannedWords) {
+    const letters = word.toLowerCase().replace(/[\s\-_]+/g, '');
+    if (!letters) continue;
+    const body = [...letters].map(escapeRegExp).join('[\\s\\-_]*');
+    const re = new RegExp(`(^|[^a-z0-9])${body}($|[^a-z0-9])`, 'i');
+    if (re.test(text)) return word;
+  }
+  return null;
+}
+
 type EnglishField =
   | 'ieltsMinOverall'
   | 'ieltsMinSection'
@@ -77,8 +124,8 @@ const ENGLISH_SCORE_RULES: Record<
 > = {
   ieltsMinOverall: { max: 9, testLabel: 'IELTS overall' },
   ieltsMinSection: { max: 9, testLabel: 'IELTS minimum band' },
-  toeflMinOverall: { max: 120, testLabel: 'TOEFL overall' },
-  toeflMinSection: { max: 30, testLabel: 'TOEFL section' },
+  toeflMinOverall: { max: 6, testLabel: 'TOEFL overall' },
+  toeflMinSection: { max: 6, testLabel: 'TOEFL section' },
   pteMinOverall: { max: 90, testLabel: 'PTE overall' },
   pteMinSection: { max: 90, testLabel: 'PTE section' },
 };
@@ -230,12 +277,14 @@ export function validateCourseRowScoreAndCompleteness(
     if (raw && parseDecimal(raw) === null) errors[key] = 'Must be a number when set';
   }
 
-  for (const key of ['scholarshipAmount', 'tuitionFee'] as const) {
+  for (const key of ['scholarshipAmount', 'tuitionFee', 'initialDeposit'] as const) {
     const raw = (row[key] ?? '').trim();
     const plain = plainNumberError(raw);
     if (plain) errors[key] = plain;
   }
 
+  // Deadline disabled: deadlines are no longer collected; the value is always stored empty.
+  /*
   const deadline = (row.applicationDeadline ?? '').trim();
   if (deadline) {
     const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(deadline);
@@ -251,6 +300,7 @@ export function validateCourseRowScoreAndCompleteness(
       }
     }
   }
+  */
   Object.assign(errors, requiredMissingErrors(row));
   const metaError = scholarshipMetaMismatch(row);
   if (metaError) errors.scholarshipMetaData = metaError;
@@ -278,6 +328,16 @@ export function validateCourseRowScoreAndCompleteness(
   const scholarshipType = (row.scholarshipType ?? '').trim();
   if (scholarshipType && !normalizeScholarshipType(scholarshipType)) {
     errors.scholarshipType = `Must be ${scholarshipTypeLabels()}`;
+  }
+
+  for (const [key, label] of [
+    ['courseName', 'Course name'],
+    ['degreeName', 'Degree name'],
+  ] as const) {
+    const value = (row[key] ?? '').trim();
+    if (!value) continue;
+    const banned = findBannedWord(value);
+    if (banned) errors[key] = `${label} contains "${banned}"`;
   }
 
   return errors;
