@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Upload, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { HELPER_TABS, type HelperKey } from '../lib/helpers';
 import { MarkdownView } from './MarkdownView';
@@ -15,6 +15,26 @@ export function AcademicReqPanel({ batchId, open, onClose }: Props) {
   const [markdown, setMarkdown] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function uploadHelper(file: File) {
+    setSaving(true);
+    setError(null);
+    try {
+      const text = await file.text();
+      const res = await apiFetch<{ markdown: string }>(
+        `/data-entry/batches/${batchId}/guide/${tab}`,
+        { method: 'PUT', body: JSON.stringify({ markdown: text }) },
+      );
+      setMarkdown(res.markdown);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed');
+    } finally {
+      setSaving(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
 
   useEffect(() => {
     if (!open || !batchId) return;
@@ -76,6 +96,30 @@ export function AcademicReqPanel({ batchId, open, onClose }: Props) {
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-500">
+            Upload a .md to add or replace this helper. The course CSV stays as it is.
+          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => fileRef.current?.click()}
+            className="flex shrink-0 items-center gap-1 rounded bg-emerald-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-40"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {saving ? 'Uploading…' : markdown ? 'Replace .md' : 'Upload .md'}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".md,text/markdown,text/plain"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void uploadHelper(f);
+            }}
+          />
+        </div>
         {loading && (
           <p className="text-sm font-bold text-slate-500">Loading…</p>
         )}

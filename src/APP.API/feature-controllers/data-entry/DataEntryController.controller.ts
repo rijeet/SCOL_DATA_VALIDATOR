@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   StreamableFile,
   UseGuards,
@@ -663,6 +664,26 @@ export class DataEntryController {
       throw new BadRequestException(`Unknown helper "${helperKey}"`);
     }
     return this.upload.getGuide(batchId, helperKey as DataEntryHelperKey);
+  }
+
+  @Put('batches/:batchId/guide/:helperKey')
+  @ApiOperation({
+    summary:
+      'Upload or replace one helper markdown (e.g. Bangladesh entry) on an existing batch, without re-uploading the CSV',
+  })
+  putBatchGuide(
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Param('helperKey') helperKey: string,
+    @Body() body: { markdown?: string },
+  ) {
+    if (!DATA_ENTRY_HELPER_KEYS.includes(helperKey as DataEntryHelperKey)) {
+      throw new BadRequestException(`Unknown helper "${helperKey}"`);
+    }
+    return this.upload.saveGuide(
+      batchId,
+      helperKey as DataEntryHelperKey,
+      body?.markdown,
+    );
   }
 
   @Get('batches/:batchId')

@@ -435,6 +435,27 @@ export class DataEntryUploadService {
     return { helperKey, markdown };
   }
 
+  /** Replace a single helper markdown on an existing batch (no CSV re-upload). */
+  async saveGuide(
+    batchId: string,
+    helperKey: DataEntryHelperKey,
+    markdown: unknown,
+  ): Promise<{ helperKey: DataEntryHelperKey; markdown: string }> {
+    if (!DATA_ENTRY_HELPER_KEYS.includes(helperKey)) {
+      throw new BadRequestException(`Unknown helper "${helperKey}"`);
+    }
+    if (typeof markdown !== 'string' || !markdown.trim()) {
+      throw new BadRequestException('Markdown content is required');
+    }
+    if (Buffer.byteLength(markdown, 'utf8') > DATA_ENTRY_MAX_FILE_BYTES) {
+      throw new BadRequestException('Helper file is too large');
+    }
+    const batch = await this.requireBatch(batchId);
+    batch.helperDocs = { ...(batch.helperDocs ?? {}), [helperKey]: markdown };
+    await this.db.Set(DataEntryBatches).save(batch);
+    return { helperKey, markdown };
+  }
+
   private async stageUniversityCsv(
     batch: DataEntryBatches,
     csvText: string,
