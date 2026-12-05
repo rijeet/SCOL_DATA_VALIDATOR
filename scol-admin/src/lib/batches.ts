@@ -48,6 +48,11 @@ export function statusLabel(b: BatchItem): string {
   return b.status;
 }
 
+/** Red bold when the label is "N to fix". */
+export function statusLabelClass(b: BatchItem): string | undefined {
+  return statusLabel(b).endsWith(' to fix') ? 'font-bold text-red-600' : undefined;
+}
+
 export function validRowCount(b: {
   rowCount: number;
   invalidRowCount: number;

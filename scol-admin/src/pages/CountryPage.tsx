@@ -11,6 +11,7 @@ import {
   canPublishValidRows,
   publishButtonLabel,
   statusLabel,
+  statusLabelClass,
   validRowCount,
 } from '../lib/batches';
 import { applyFilledCsv } from '../lib/applyFilledCsv';
@@ -337,7 +338,14 @@ export function CountryPage() {
                     <p className="font-bold text-slate-900">{uni.uniName}</p>
                     <p className="text-sm font-bold text-slate-500">
                       {work
-                        ? `${work.rowCount} courses · ${statusLabel(work)}`
+                        ? (
+                            <>
+                              {work.rowCount} courses ·{' '}
+                              <span className={statusLabelClass(work)}>
+                                {statusLabel(work)}
+                              </span>
+                            </>
+                          )
                         : 'No course CSV yet'}
                     </p>
                   </div>
@@ -544,7 +552,8 @@ function BatchCard({
           {batch.sourceFileName || batch.displayName}
         </p>
         <p className="text-sm font-bold text-slate-500">
-          {batch.rowCount} rows · {statusLabel(batch)}
+          {batch.rowCount} rows ·{' '}
+          <span className={statusLabelClass(batch)}>{statusLabel(batch)}</span>
         </p>
         {batch.failureReason && (
           <p className="mt-1 text-xs font-bold text-red-600">

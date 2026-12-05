@@ -239,9 +239,24 @@ export function UniversitiesPage() {
                 <div className="min-w-0">
                   <p className="font-bold text-slate-900">{u.uniName}</p>
                   <p className="text-sm font-bold text-slate-500">
-                    {staging
-                      ? `Staging: ${staging.rowCount} courses · ${staging.validRowCount} valid · ${stagingStatusLabel(staging)}`
-                      : 'No staging data yet'}
+                    {staging ? (
+                      <>
+                        {`Staging: ${staging.rowCount} courses · ${staging.validRowCount} valid · `}
+                        <span
+                          className={
+                            staging.status !== 'PUBLISHED' &&
+                            staging.status !== 'VALIDATED' &&
+                            staging.invalidRowCount > 0
+                              ? 'font-bold text-red-600'
+                              : undefined
+                          }
+                        >
+                          {stagingStatusLabel(staging)}
+                        </span>
+                      </>
+                    ) : (
+                      'No staging data yet'
+                    )}
                   </p>
                   {staging?.status === 'PUBLISHED' && (
                     <span className="mt-1 inline-block rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
