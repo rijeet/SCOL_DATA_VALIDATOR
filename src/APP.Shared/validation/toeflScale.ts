@@ -58,7 +58,8 @@ export function classifyToeflScore(
   const text = raw.trim();
   if (!text) return { status: 'skip' };
   const n = Number(text.replace(/,/g, ''));
-  if (!Number.isFinite(n)) return { status: 'no-match' };
+  // Text requirements (e.g. "4 in each component") are left as they are.
+  if (!Number.isFinite(n)) return { status: 'skip' };
   if (n >= 0 && n <= 6) {
     // Already on the new scale: only raise it to the floor.
     if (n >= minFor(kind)) return { status: 'skip' };
