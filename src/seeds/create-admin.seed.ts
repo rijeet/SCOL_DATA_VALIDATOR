@@ -10,6 +10,7 @@ import { Role } from '@shared/enums/Role.enum';
 import { AccountStatus } from '@shared/enums/AccountStatus.enum';
 import { UserType } from '@shared/enums/UserType.enum';
 
+
 function requireAdminSeedConfig(config: ConfigService): {
   email: string;
   password: string;
