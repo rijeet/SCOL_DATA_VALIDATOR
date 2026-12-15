@@ -33,6 +33,11 @@ export class DataEntryStorageKeyBuilder {
     return folder ? `${folder}/filled.csv` : 'filled.csv';
   }
 
+  /** Global duplicate-fix CSV for all unpublished course batches. */
+  duplicateFixCsvPublicId(): string {
+    return `${this.rootFolder}/duplicate-fix/filled.csv`;
+  }
+
   helperPublicId(
     countryCode: string,
     type: DataEntryBatchType,

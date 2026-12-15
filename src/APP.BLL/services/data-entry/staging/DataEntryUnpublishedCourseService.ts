@@ -852,7 +852,7 @@ export class DataEntryUnpublishedCourseService {
     return { updated };
   }
 
-  private async loadLatest(): Promise<LoadedBatch[]> {
+  async loadLatest(): Promise<LoadedBatch[]> {
     const batches = await this.db.Set(DataEntryBatches).find({
       where: {
         batchType: DataEntryBatchType.COURSE,

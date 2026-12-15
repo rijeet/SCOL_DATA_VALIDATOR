@@ -32,6 +32,7 @@ import { DataEntryUploadService } from '@bll/services/data-entry/staging/DataEnt
 import { DataEntryDashboardService } from '@bll/services/data-entry/staging/DataEntryDashboardService';
 import { DataEntryExportService } from '@bll/services/data-entry/staging/DataEntryExportService';
 import { DataEntryApplyFilledService } from '@bll/services/data-entry/staging/DataEntryApplyFilledService';
+import { DataEntryDuplicateFixService } from '@bll/services/data-entry/staging/DataEntryDuplicateFixService';
 import { DataEntryUnpublishedCourseService } from '@bll/services/data-entry/staging/DataEntryUnpublishedCourseService';
 import { DataEntrySettingsService } from '@bll/services/data-entry/staging/DataEntrySettingsService';
 import {
@@ -77,6 +78,7 @@ export class DataEntryController {
     private readonly exportService: DataEntryExportService,
     private readonly applyFilled: DataEntryApplyFilledService,
     private readonly unpublished: DataEntryUnpublishedCourseService,
+    private readonly duplicateFix: DataEntryDuplicateFixService,
     private readonly settings: DataEntrySettingsService,
   ) {}
 
@@ -331,6 +333,37 @@ export class DataEntryController {
   })
   applyDashboardScholarshipMeta(@Body() dto: ApplyScholarshipMetaRequestDto) {
     return this.dashboard.applyScholarshipMeta(dto);
+  }
+
+  @Get('unpublished/duplicates/export.csv')
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    summary:
+      'One CSV of every duplicate course row across all unpublished course batches',
+  })
+  async exportUnpublishedDuplicates(): Promise<StreamableFile> {
+    const { csv, filename } = await this.duplicateFix.exportCsv();
+    return new StreamableFile(Buffer.from(csv, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
+  @Post('unpublished/duplicates/apply-upload-url')
+  @ApiOperation({ summary: 'Presigned PUT for the fixed duplicates CSV' })
+  generateDuplicateFixUploadUrl(
+    @Body() dto: GenerateApplyFilledUploadUrlRequestDto,
+  ) {
+    return this.duplicateFix.generateUploadUrl(dto);
+  }
+
+  @Post('unpublished/duplicates/apply-confirm')
+  @ApiOperation({
+    summary:
+      'Apply the fixed duplicates CSV: patch rows by rowId, delete exported rows missing from the file',
+  })
+  confirmDuplicateFix() {
+    return this.duplicateFix.confirmAndApply();
   }
 
   @Get('unpublished/snapshot')

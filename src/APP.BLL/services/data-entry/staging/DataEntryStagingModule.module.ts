@@ -10,6 +10,7 @@ import { DataEntryDashboardService } from './DataEntryDashboardService';
 import { DataEntryExportService } from './DataEntryExportService';
 import { DataEntryApplyFilledService } from './DataEntryApplyFilledService';
 import { DataEntryUnpublishedCourseService } from './DataEntryUnpublishedCourseService';
+import { DataEntryDuplicateFixService } from './DataEntryDuplicateFixService';
 import { DataEntrySettingsService } from './DataEntrySettingsService';
 
 @Module({
@@ -25,6 +26,7 @@ import { DataEntrySettingsService } from './DataEntrySettingsService';
     DataEntryExportService,
     DataEntryApplyFilledService,
     DataEntryUnpublishedCourseService,
+    DataEntryDuplicateFixService,
     DataEntrySettingsService,
   ],
   exports: [
@@ -35,6 +37,7 @@ import { DataEntrySettingsService } from './DataEntrySettingsService';
     DataEntryExportService,
     DataEntryApplyFilledService,
     DataEntryUnpublishedCourseService,
+    DataEntryDuplicateFixService,
     DataEntrySettingsService,
   ],
 })
